@@ -4,9 +4,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useFavorites } from '../context/FavoritesContext';
 import CharacterAvatar from '../components/CharacterAvatar';
 
 function formatValue(value, unit = '') {
@@ -32,7 +34,9 @@ function InfoRow({ label, value, theme, isLast = false }) {
 
 export default function CharacterDetailScreen({ route }) {
   const { theme } = useTheme();
+  const { isSaved, toggleSave } = useFavorites();
   const { character } = route.params || {};
+  const saved = isSaved(character?.url);
 
   const [homeworldName, setHomeworldName] = useState(null);
   const [homeworldLoading, setHomeworldLoading] = useState(false);
@@ -118,6 +122,29 @@ export default function CharacterDetailScreen({ route }) {
         </View>
       </View>
 
+      <TouchableOpacity
+        style={[
+          styles.saveButton,
+          saved
+            ? {
+                backgroundColor: theme.card,
+                borderWidth: 1.5,
+                borderColor: theme.danger,
+              }
+            : { backgroundColor: theme.primary },
+        ]}
+        onPress={() => toggleSave(character)}
+      >
+        <Text
+          style={[
+            styles.saveButtonText,
+            { color: saved ? theme.danger : theme.primaryText },
+          ]}
+        >
+          {saved ? 'Kaydedilenlerden Çıkar' : '★ Kaydet'}
+        </Text>
+      </TouchableOpacity>
+
       <View
         style={[
           styles.infoCard,
@@ -200,6 +227,16 @@ const styles = StyleSheet.create({
   homeworldValue: {
     fontSize: 15,
     fontWeight: '600',
+  },
+  saveButton: {
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  saveButtonText: {
+    fontSize: 16,
+    fontWeight: '700',
   },
   infoCard: {
     borderRadius: 12,
