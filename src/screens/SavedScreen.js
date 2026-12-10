@@ -9,6 +9,7 @@ import {
 import { useTheme } from '../context/ThemeContext';
 import { useFavorites } from '../context/FavoritesContext';
 import CharacterAvatar from '../components/CharacterAvatar';
+import StarfieldBackground from '../components/StarfieldBackground';
 
 export default function SavedScreen({ navigation }) {
   const { theme } = useTheme();
@@ -16,21 +17,24 @@ export default function SavedScreen({ navigation }) {
 
   if (savedCharacters.length === 0) {
     return (
-      <View style={[styles.emptyContainer, { backgroundColor: theme.background }]}>
-        <Text style={[styles.emptyIcon, { color: theme.secondaryText }]}>☆</Text>
-        <Text style={[styles.emptyTitle, { color: theme.text }]}>
-          Henüz kaydedilmiş karakter yok.
-        </Text>
-        <Text style={[styles.emptySubtitle, { color: theme.secondaryText }]}>
-          Bir karakterin detay sayfasından "Kaydet" düğmesine dokunarak buraya
-          ekleyebilirsiniz.
-        </Text>
-      </View>
+      <StarfieldBackground>
+        <View style={styles.emptyContainer}>
+          <Text style={[styles.emptyIcon, { color: theme.secondaryText }]}>☆</Text>
+          <Text style={[styles.emptyTitle, { color: theme.text }]}>
+            Henüz kaydedilmiş karakter yok.
+          </Text>
+          <Text style={[styles.emptySubtitle, { color: theme.secondaryText }]}>
+            Bir karakterin detay sayfasından "Kaydet" düğmesine dokunarak buraya
+            ekleyebilirsiniz.
+          </Text>
+        </View>
+      </StarfieldBackground>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <StarfieldBackground>
+      <View style={styles.container}>
       <FlatList
         data={savedCharacters}
         keyExtractor={(item) => item.url}
@@ -68,7 +72,8 @@ export default function SavedScreen({ navigation }) {
           </View>
         )}
       />
-    </View>
+      </View>
+    </StarfieldBackground>
   );
 }
 

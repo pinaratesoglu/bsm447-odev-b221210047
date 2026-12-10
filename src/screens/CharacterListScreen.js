@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import CharacterAvatar from '../components/CharacterAvatar';
+import StarfieldBackground from '../components/StarfieldBackground';
+import { formatValue } from '../utils/formatters';
 
 const API_URL = 'https://swapi.dev/api/people/';
 
@@ -82,33 +84,38 @@ export default function CharacterListScreen({ navigation }) {
 
   if (loading) {
     return (
-      <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={theme.primary} />
-        <Text style={[styles.statusText, { color: theme.secondaryText }]}>
-          Karakterler yükleniyor...
-        </Text>
-      </View>
+      <StarfieldBackground>
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={theme.primary} />
+          <Text style={[styles.statusText, { color: theme.secondaryText }]}>
+            Karakterler yükleniyor...
+          </Text>
+        </View>
+      </StarfieldBackground>
     );
   }
 
   if (error) {
     return (
-      <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <Text style={[styles.errorText, { color: theme.danger }]}>{error}</Text>
-        <TouchableOpacity
-          style={[styles.retryButton, { backgroundColor: theme.primary }]}
-          onPress={fetchCharacters}
-        >
-          <Text style={[styles.retryButtonText, { color: theme.primaryText }]}>
-            Tekrar Dene
-          </Text>
-        </TouchableOpacity>
-      </View>
+      <StarfieldBackground>
+        <View style={styles.center}>
+          <Text style={[styles.errorText, { color: theme.danger }]}>{error}</Text>
+          <TouchableOpacity
+            style={[styles.retryButton, { backgroundColor: theme.primary }]}
+            onPress={fetchCharacters}
+          >
+            <Text style={[styles.retryButtonText, { color: theme.primaryText }]}>
+              Tekrar Dene
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </StarfieldBackground>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
+    <StarfieldBackground>
+      <View style={styles.container}>
       <View style={styles.searchContainer}>
         <TextInput
           style={[
@@ -151,9 +158,18 @@ export default function CharacterListScreen({ navigation }) {
           >
             <View style={styles.cardLeft}>
               <CharacterAvatar url={item.url} name={item.name} size={48} />
-              <Text style={[styles.name, { color: theme.text }]}>
-                {item.name}
-              </Text>
+              <View style={styles.cardTextGroup}>
+                <Text style={[styles.name, { color: theme.text }]}>
+                  {item.name}
+                </Text>
+                <Text
+                  style={[styles.metaText, { color: theme.secondaryText }]}
+                  numberOfLines={1}
+                >
+                  Boy: {formatValue(item.height, 'cm')} • Kütle:{' '}
+                  {formatValue(item.mass, 'kg')}
+                </Text>
+              </View>
             </View>
             <Text style={[styles.chevron, { color: theme.secondaryText }]}>
               ›
@@ -194,7 +210,8 @@ export default function CharacterListScreen({ navigation }) {
           ) : null
         }
       />
-    </View>
+      </View>
+    </StarfieldBackground>
   );
 }
 
@@ -262,10 +279,17 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 12,
   },
+  cardTextGroup: {
+    flex: 1,
+  },
   name: {
     fontSize: 16,
     fontWeight: '600',
     flexShrink: 1,
+  },
+  metaText: {
+    fontSize: 13,
+    marginTop: 2,
   },
   chevron: {
     fontSize: 22,

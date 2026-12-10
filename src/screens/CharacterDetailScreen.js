@@ -10,13 +10,8 @@ import {
 import { useTheme } from '../context/ThemeContext';
 import { useFavorites } from '../context/FavoritesContext';
 import CharacterAvatar from '../components/CharacterAvatar';
-
-function formatValue(value, unit = '') {
-  if (!value || String(value).trim().toLowerCase() === 'unknown') {
-    return 'Bilinmiyor';
-  }
-  return unit ? `${value} ${unit}` : String(value);
-}
+import StarfieldBackground from '../components/StarfieldBackground';
+import { formatValue } from '../utils/formatters';
 
 function InfoRow({ label, value, theme, isLast = false }) {
   return (
@@ -40,6 +35,8 @@ export default function CharacterDetailScreen({ route }) {
 
   const [homeworldName, setHomeworldName] = useState(null);
   const [homeworldLoading, setHomeworldLoading] = useState(false);
+  const [films, setFilms] = useState([]);
+  const [filmsLoading, setFilmsLoading] = useState(false);
 
   useEffect(() => {
     let isCancelled = false;
@@ -78,21 +75,74 @@ export default function CharacterDetailScreen({ route }) {
     };
   }, [character?.homeworld]);
 
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function fetchFilms() {
+      const filmUrls = character?.films;
+      if (!Array.isArray(filmUrls) || filmUrls.length === 0) {
+        setFilms([]);
+        return;
+      }
+
+      setFilmsLoading(true);
+      try {
+        const results = await Promise.all(
+          filmUrls.map(async (url) => {
+            const response = await fetch(url);
+            if (!response.ok) {
+              return null;
+            }
+            const data = await response.json();
+            const year = data.release_date
+              ? String(data.release_date).slice(0, 4)
+              : '';
+            return {
+              url,
+              title: data.title || 'Bilinmiyor',
+              year,
+            };
+          })
+        );
+        if (!isCancelled) {
+          setFilms(results.filter(Boolean));
+        }
+      } catch (err) {
+        if (!isCancelled) {
+          setFilms([]);
+        }
+      } finally {
+        if (!isCancelled) {
+          setFilmsLoading(false);
+        }
+      }
+    }
+
+    fetchFilms();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [character?.films]);
+
   if (!character) {
     return (
-      <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <Text style={[styles.errorText, { color: theme.secondaryText }]}>
-          Karakter bilgisi bulunamadı.
-        </Text>
-      </View>
+      <StarfieldBackground>
+        <View style={styles.center}>
+          <Text style={[styles.errorText, { color: theme.secondaryText }]}>
+            Karakter bilgisi bulunamadı.
+          </Text>
+        </View>
+      </StarfieldBackground>
     );
   }
 
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: theme.background }]}
-      contentContainerStyle={styles.content}
-    >
+    <StarfieldBackground>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+      >
       <View
         style={[
           styles.headerCard,
@@ -183,7 +233,52 @@ export default function CharacterDetailScreen({ route }) {
           isLast
         />
       </View>
-    </ScrollView>
+
+      <View
+        style={[
+          styles.filmsCard,
+          { backgroundColor: theme.card, borderColor: theme.border },
+        ]}
+      >
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>
+          Göründüğü Filmler
+        </Text>
+        {filmsLoading ? (
+          <ActivityIndicator
+            size="small"
+            color={theme.primary}
+            style={styles.filmsLoader}
+          />
+        ) : films.length === 0 ? (
+          <Text style={[styles.emptyFilms, { color: theme.secondaryText }]}>
+            Film bilgisi bulunamadı.
+          </Text>
+        ) : (
+          films.map((film, index) => (
+            <View
+              key={film.url}
+              style={[
+                styles.filmRow,
+                index < films.length - 1 && {
+                  borderBottomWidth: 1,
+                  borderBottomColor: theme.border,
+                },
+              ]}
+            >
+              <Text style={[styles.filmTitle, { color: theme.text }]}>
+                🎬 {film.title}
+              </Text>
+              {film.year ? (
+                <Text style={[styles.filmYear, { color: theme.secondaryText }]}>
+                  {film.year}
+                </Text>
+              ) : null}
+            </View>
+          ))
+        )}
+      </View>
+      </ScrollView>
+    </StarfieldBackground>
   );
 }
 
@@ -255,5 +350,40 @@ const styles = StyleSheet.create({
   value: {
     fontSize: 15,
     fontWeight: '600',
+  },
+  filmsCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 6,
+    marginTop: 14,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  filmsLoader: {
+    marginVertical: 12,
+  },
+  emptyFilms: {
+    fontSize: 14,
+    paddingBottom: 10,
+  },
+  filmRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  filmTitle: {
+    fontSize: 14,
+    fontWeight: '500',
+    flex: 1,
+    marginRight: 8,
+  },
+  filmYear: {
+    fontSize: 13,
   },
 });
